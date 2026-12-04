@@ -13,7 +13,7 @@
 
 <img src="./assets/writing.svg" width="100%" alt="Latest writing on Medium">
 
-<p align="center"><sub>read &nbsp;<a href="https://itsrahuljha.medium.com/i-work-a-full-time-dev-job-and-run-a-studio-on-the-side-heres-what-6-years-of-code-taught-me-665da1c197f5">I Work a Full-Time Dev Job and Run a Studio on the Side. Here’s What 6 Years of Code Taught Me</a> &nbsp;·&nbsp; <a href="https://itsrahuljha.medium.com/claude-code-permissions-on-mac-approve-requests-from-your-macbook-notch-2f653d7317f0">Claude Code Permissions on Mac: Approve Requests from Your MacBook Notch</a> &nbsp;·&nbsp; <a href="https://itsrahuljha.medium.com/my-party-game-app-hit-1-000-downloads-in-45-days-the-hard-part-was-getting-found-5ae52c0901d5">My Party Game App Hit 1,000 Downloads in 45 Days. The Hard Part Was Getting Found.</a></sub></p>
+<p align="center"><sub>read &nbsp;<a href="https://itsrahuljha.medium.com/claude-code-permissions-on-mac-approve-requests-from-your-macbook-notch-2f653d7317f0">Claude Code Permissions on Mac: Approve Requests from Your MacBook Notch</a> &nbsp;·&nbsp; <a href="https://itsrahuljha.medium.com/my-party-game-app-hit-1-000-downloads-in-45-days-the-hard-part-was-getting-found-5ae52c0901d5">My Party Game App Hit 1,000 Downloads in 45 Days. The Hard Part Was Getting Found.</a></sub></p>
 
 <p align="center">
 <a href="https://rahuljha.info"><img src="./assets/key-rahuljhainfo.svg" height="44" alt="rahuljha.info"></a>

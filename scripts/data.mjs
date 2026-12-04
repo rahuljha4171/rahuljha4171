@@ -12,6 +12,8 @@ export const me = {
   site: "https://rahuljha.info",
   email: "hello@rahuljha.info",
   medium: "itsrahuljha",
+  // Medium posts whose title contains any of these (case-insensitive) never appear on the profile.
+  hidePosts: ["full-time dev job"],
   links: [
     { label: "rahuljha.info", url: "https://rahuljha.info" },
     { label: "LinkedIn", url: "https://www.linkedin.com/in/Rahuljha4171/" },
