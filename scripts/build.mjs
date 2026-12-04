@@ -50,7 +50,7 @@ function session() {
   ];
   const lines = script.reduce((n, s) => n + 1 + s.out.length, 0) + 1;
   const H = TOP + (lines - 1) * LH + (script.length) * 12 + 34;
-  let b = chrome(H, "rahul@rahuljha.info: ~");
+  let b = chrome(H, "hello@rahuljha.info: ~");
   let y = TOP, t = 0.5, k = 0;
   const px = PAD + 4 * CW;
   for (const s of script) {
@@ -92,7 +92,7 @@ function neofetch() {
   b += appear(0.8, mono(`${years}+ yrs shipping`, PAD + 6 + (16 * ACW) / 2 - 8 * CW, ay + 6 * AS * 1.32 + 26, K.mute, 500));
   const x = PAD + 6 + 16 * ACW + 70, kx = 12 * CW;
   let y = TOP + 48;
-  b += appear(0.3, segs([["rahul", K.cyan, 700], ["@", K.fg], ["rahuljha.info", K.cyan, 700]], x, y));
+  b += appear(0.3, segs([["hello", K.cyan, 700], ["@", K.fg], ["rahuljha.info", K.cyan, 700]], x, y));
   y += 29; b += appear(0.35, mono("─".repeat(19), x, y, K.dim));
   sysinfo.forEach(([k, v], i) => { y += 29; b += appear(0.4 + i * 0.06, mono(k, x, y, K.cyan, 700) + mono(v, x + kx, y, K.fg)); });
   y += 24;
