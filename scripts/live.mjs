@@ -30,7 +30,10 @@ export async function calendar() {
       data = JSON.parse(execFileSync("gh", ["api", "graphql", "-f", `query=${query}`, "-f", `login=${LOGIN}`]).toString()).data;
     }
     const c = data.user.contributionsCollection.contributionCalendar;
-    return cached("calendar.json", { ...c, updated: new Date().toISOString().slice(0, 10) });
+    const now = new Date();
+    const ist = new Date(now.getTime() + 330 * 60000), pad = (n) => String(n).padStart(2, "0");
+    const updatedLabel = `${ist.getUTCDate()} ${["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"][ist.getUTCMonth()]}, ${pad(ist.getUTCHours())}:${pad(ist.getUTCMinutes())} ist`;
+    return cached("calendar.json", { ...c, updated: now.toISOString(), updatedLabel });
   } catch (e) {
     console.warn("calendar fetch failed, using cache:", e.message);
     const c = cached("calendar.json");

@@ -1,6 +1,7 @@
 // Builds README.md and every SVG in assets/. Run: npm run build (from scripts/).
 // The daily workflow runs this too, so the heatmap, streaks and Medium posts stay current.
 import { join, dirname } from "node:path";
+import { rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { text, measure, svg, save, esc } from "./lib.mjs";
 import { me, work, sysinfo, engagements, years } from "./data.mjs";
@@ -144,34 +145,87 @@ function tree() {
 }
 
 // ---------- 5. Contribution heatmap + streaks ----------
+// Built as three pieces that line up into one terminal window: a top SVG (title bar, prompt, months),
+// one row of thin week-column images, and a bottom SVG (totals, streaks). Each week is its own <img>
+// so it can carry a hover tooltip (GitHub keeps title= but strips <map>) and link to that week's
+// activity on GitHub, which lists commits per repo and shows private work only as counts.
+const LOGIN = "rahuljha4171";
+const LV = { NONE: "#161B22", FIRST_QUARTILE: "#0E4429", SECOND_QUARTILE: "#006D32", THIRD_QUARTILE: "#26A641", FOURTH_QUARTILE: "#39D353" };
 function activity(cal) {
   const s = stats(cal);
-  const cell = 17, gap = 4, gx = PAD + 34, gy = TOP + LH + 22;
-  const H = gy + 7 * (cell + gap) + 112;
-  let b = chrome(H, "git log --since=1.year");
-  b += prompt("git log --since=1.year --all-repos | heatmap", TOP);
-  const lv = { NONE: "#161B22", FIRST_QUARTILE: "#0E4429", SECOND_QUARTILE: "#006D32", THIRD_QUARTILE: "#26A641", FOURTH_QUARTILE: "#39D353" };
-  ["mon", "wed", "fri"].forEach((d, i) => (b += text(d, { x: PAD, y: gy + (1 + i * 2) * (cell + gap) + 13, font: "mono", size: 12, fill: K.mute })));
+  const SLOT = 21, CELL = 17, LEFT = PAD + 34, ROW = 7 * SLOT + 4;
+  const weeks = cal.weeks, RIGHT = W - LEFT - weeks.length * SLOT;
+  const pct = (w) => ((w / W) * 100).toFixed(4) + "%";
+  // Fixed names so output never depends on the runner's locale data ("Sept" vs "Sep").
+  const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const day = (d, o) => {
+    const x = new Date(d + "T00:00:00Z"), parts = [];
+    if (o.weekday) parts.push(WD[x.getUTCDay()]);
+    if (o.day) parts.push(x.getUTCDate());
+    if (o.month) parts.push(MON[x.getUTCMonth()]);
+    if (o.year) parts.push(x.getUTCFullYear());
+    return parts.join(" ");
+  };
+  const dir = `${OUT}/assets/heatmap`;
+  rmSync(dir, { recursive: true, force: true });
+
+  // top: title bar, prompt, month labels; open at the bottom so it joins the row below
+  const HT = TOP + LH + 18;
+  let t = `<path d="M0 ${HT}V14A14 14 0 0 1 14 0H${W - 14}A14 14 0 0 1 ${W} 14V${HT}z" fill="${K.bg}"/>`;
+  t += `<path d="M.5 ${HT}V14A13.5 13.5 0 0 1 14 .5H${W - 14}A13.5 13.5 0 0 1 ${W - 0.5} 14V${HT}" fill="none" stroke="${K.edge}"/>`;
+  t += `<path d="M14 .5h${W - 28}a13.5 13.5 0 0 1 13.5 13.5v30H.5V14A13.5 13.5 0 0 1 14 .5z" fill="${K.bar}"/><rect x="0" y="44" width="${W}" height="1" fill="${K.edge}"/>`;
+  ["#FF5F57", "#FEBC2E", "#28C840"].forEach((c, i) => (t += `<circle cx="${26 + i * 22}" cy="22" r="6.5" fill="${c}"/>`));
+  t += text("git log --since=1.year", { x: W / 2, y: 28, font: "mono", size: 14, wght: 500, fill: K.mute, anchor: "middle" });
+  t += prompt("git log --since=1.year --all-repos | heatmap", TOP);
+  t += text("hover a week for daily counts · click it for the commits", { x: W - PAD, y: TOP, font: "mono", size: 13, fill: K.dim, anchor: "end" });
   let lastMonth = -1, lastLabel = -9;
-  cal.weeks.forEach((w, wi) => {
-    const x = gx + wi * (cell + gap), first = new Date(w.contributionDays[0].date), m = first.getUTCMonth();
-    if (m !== lastMonth && wi - lastLabel >= 3 && wi < cal.weeks.length - 2) {
-      b += text(first.toLocaleString("en", { month: "short", timeZone: "UTC" }).toLowerCase(), { x, y: gy - 10, font: "mono", size: 12, fill: K.mute });
+  weeks.forEach((w, wi) => {
+    const first = w.contributionDays[0].date, m = new Date(first).getUTCMonth();
+    if (m !== lastMonth && wi - lastLabel >= 3 && wi < weeks.length - 2) {
+      t += text(day(first, { month: "short" }).toLowerCase(), { x: LEFT + wi * SLOT, y: HT - 6, font: "mono", size: 12, fill: K.mute });
       lastMonth = m; lastLabel = wi;
     }
-    let g = "";
-    for (const d of w.contributionDays) g += `<rect x="${x}" y="${gy + d.weekday * (cell + gap)}" width="${cell}" height="${cell}" rx="3.5" fill="${lv[d.contributionLevel] || lv.NONE}"/>`;
-    b += appear(0.3 + wi * 0.022, g);
   });
-  let y = gy + 7 * (cell + gap) + 34;
+  save(`${dir}/top.svg`, svg(W, HT, t, { title: "Contribution heatmap" }));
+
+  // row: left gutter with day labels, one image per week, right gutter
+  let l = `<rect width="${LEFT}" height="${ROW}" fill="${K.bg}"/><rect width="1" height="${ROW}" fill="${K.edge}"/>`;
+  ["mon", "wed", "fri"].forEach((d, i) => (l += text(d, { x: PAD, y: 2 + (1 + i * 2) * SLOT + 13, font: "mono", size: 12, fill: K.mute })));
+  save(`${dir}/left.svg`, svg(LEFT, ROW, l, { title: "" }));
+  save(`${dir}/right.svg`, svg(RIGHT, ROW, `<rect width="${RIGHT}" height="${ROW}" fill="${K.bg}"/><rect x="${RIGHT - 1}" width="1" height="${ROW}" fill="${K.edge}"/>`, { title: "" }));
+  const cells = weeks.map((w, wi) => {
+    let g = "";
+    for (const d of w.contributionDays) g += `<rect x="2" y="${2 + d.weekday * SLOT}" width="${CELL}" height="${CELL}" rx="3.5" fill="${LV[d.contributionLevel] || LV.NONE}"/>`;
+    const days = w.contributionDays, from = days[0].date, to = days[days.length - 1].date;
+    const total = days.reduce((n, d) => n + d.contributionCount, 0);
+    const range = `${day(from, { day: "numeric", month: "short" })} to ${day(to, { day: "numeric", month: "short", year: "numeric" })}`;
+    const tip = [`${range}: ${total.toLocaleString("en-US")} contribution${total === 1 ? "" : "s"}`,
+      ...days.map((d) => `${day(d.date, { weekday: "short", day: "numeric", month: "short" })}   ${d.contributionCount}`),
+      "Click to see this week's commits on GitHub"].join("&#10;");
+    const f = `w${String(wi).padStart(2, "0")}.svg`;
+    save(`${dir}/${f}`, svg(SLOT, ROW, `<rect width="${SLOT}" height="${ROW}" fill="${K.bg}"/>` + appear(0.2 + wi * 0.02, g), { title: `${range}: ${total} contributions` }));
+    return `<a href="https://github.com/${LOGIN}?tab=overview&amp;from=${from}&amp;to=${to}" title="${tip}"><img src="./assets/heatmap/${f}" width="${pct(SLOT)}" align="top" alt="${range}: ${total} contributions" title="${tip}"></a>`;
+  });
+
+  // bottom: totals and streaks, rounded bottom corners
+  const HB = 112;
+  let b = `<path d="M0 0H${W}V${HB - 14}A14 14 0 0 1 ${W - 14} ${HB}H14A14 14 0 0 1 0 ${HB - 14}z" fill="${K.bg}"/>`;
+  b += `<path d="M${W - 0.5} 0V${HB - 14}A13.5 13.5 0 0 1 ${W - 14} ${HB - 0.5}H14A13.5 13.5 0 0 1 .5 ${HB - 14}V0" fill="none" stroke="${K.edge}"/>`;
+  let y = 36;
   b += segs([[s.total.toLocaleString("en-US"), K.green, 700], [" contributions in the last year, public and private", K.mute]], PAD, y);
-  b += text(`updated ${cal.updated}`, { x: W - PAD, y, font: "mono", size: 14, fill: K.mute, anchor: "end" });
+  b += text(`updated ${cal.updatedLabel || cal.updated.slice(0, 10)}`, { x: W - PAD, y, font: "mono", size: 14, fill: K.mute, anchor: "end" });
   y += 38;
-  const fmt = (d) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }).toLowerCase();
+  const fmt = (d) => day(d, { day: "numeric", month: "short" }).toLowerCase();
   const chip = [["current streak ", K.mute], [`${s.current}d`, K.amber, 700], ["   ·   longest streak ", K.mute], [`${s.longest}d`, K.amber, 700],
     ["   ·   active days ", K.mute], [`${s.active}/${s.of}`, K.amber, 700], ["   ·   busiest day ", K.mute], [`${fmt(s.best.date)} (${s.best.contributionCount})`, K.amber, 700]];
   b += segs(chip, PAD, y, 16.5);
-  save(`${OUT}/assets/activity.svg`, svg(W, H, b, { title: `${s.total} contributions in the last year. Current streak ${s.current} days, longest ${s.longest} days.` }));
+  save(`${dir}/bottom.svg`, svg(W, HB, b, { title: `${s.total} contributions in the last year. Current streak ${s.current} days, longest ${s.longest} days.` }));
+
+  const profile = `https://github.com/${LOGIN}`;
+  return `<p align="center"><a href="${profile}"><img src="./assets/heatmap/top.svg" width="100%" align="top" alt="git log heatmap"></a><br>` +
+    `<img src="./assets/heatmap/left.svg" width="${pct(LEFT)}" align="top" alt="">` + cells.join("") +
+    `<img src="./assets/heatmap/right.svg" width="${pct(RIGHT)}" align="top" alt=""><br>` +
+    `<a href="${profile}"><img src="./assets/heatmap/bottom.svg" width="100%" align="top" alt="${s.total} contributions in the last year, current streak ${s.current} days, longest ${s.longest} days"></a></p>`;
 }
 
 // ---------- 6. Writing ----------
@@ -202,7 +256,7 @@ function keys() {
 // ---------- README ----------
 session(); neofetch(); products(); tree();
 const cal = await calendar();
-activity(cal);
+const heatmap = activity(cal);
 const hidden = (p) => me.hidePosts.some((h) => p.title.toLowerCase().includes(h.toLowerCase()));
 const posts = (await medium(me.medium, 10)).filter((p) => !hidden(p)).slice(0, 4);
 const hasWriting = writing(posts);
@@ -218,7 +272,7 @@ const md = `<!-- Generated by scripts/build.mjs. Edit scripts/data.mjs, not this
 
 <p align="center"><sub>case studies &nbsp;${work.map((p) => `<a href="${p.url}"><code>${p.short}</code></a>`).join(" ")}</sub></p>
 
-<img src="./assets/activity.svg" width="100%" alt="Contribution heatmap and streaks for the last year">
+${heatmap}
 ${hasWriting ? `
 <img src="./assets/writing.svg" width="100%" alt="Latest writing on Medium">
 
