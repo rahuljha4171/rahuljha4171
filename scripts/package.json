@@ -1,0 +1,12 @@
+{
+  "name": "profile-readme",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "fonts": "bash fetch-fonts.sh",
+    "build": "bash fetch-fonts.sh && node build.mjs"
+  },
+  "dependencies": {
+    "fontkit": "^2.0.4"
+  }
+}
